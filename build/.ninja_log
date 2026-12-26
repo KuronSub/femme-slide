@@ -1,0 +1,16 @@
+# ninja log v7
+1	39	1798256703485710349	CMakeFiles/femme-roomba.dir/src/main.c.o	8b993e08b6f3c423
+2	72	1798256703487304743	CMakeFiles/femme-roomba.dir/src/animation.c.o	7772d03014926106
+1	75	1798256703487113938	CMakeFiles/femme-roomba.dir/src/config.c.o	2d02f3ed35cc81a7
+1	167	1798256703487206025	CMakeFiles/femme-roomba.dir/src/sprite.c.o	d04282fa0e5409e6
+1	191	1798256703486992997	CMakeFiles/femme-roomba.dir/src/app.c.o	dbf08d43b5b831f5
+2	216	1798256703487429221	CMakeFiles/femme-roomba.dir/src/overlay.c.o	7224fe4cc0c429f6
+216	285	1798256703700712904	femme-roomba	ffc83f83a27e1260
+1	78	1798257874343623994	CMakeFiles/femme-roomba.dir/src/config.c.o	2d02f3ed35cc81a7
+2	194	1798257874344624005	CMakeFiles/femme-roomba.dir/src/overlay.c.o	7224fe4cc0c429f6
+194	261	1798257874536626287	femme-roomba	ffc83f83a27e1260
+1	42	1798258001637136658	CMakeFiles/femme-roomba.dir/src/main.c.o	8b993e08b6f3c423
+2	75	1798258001638325220	CMakeFiles/femme-roomba.dir/src/config.c.o	2d02f3ed35cc81a7
+1	177	1798258001638166684	CMakeFiles/femme-roomba.dir/src/app.c.o	dbf08d43b5b831f5
+2	194	1798258001638434705	CMakeFiles/femme-roomba.dir/src/overlay.c.o	7224fe4cc0c429f6
+194	265	1798258001830138952	femme-roomba	ffc83f83a27e1260
