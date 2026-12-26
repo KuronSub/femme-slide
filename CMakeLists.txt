@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(femme-slide
-    VERSION 1.0.1
+    VERSION 1.1
     DESCRIPTION "Lightweight native Wayland desktop overlay sprite using GTK4 and gtk4-layer-shell. Added some fixes as this guy is a lazy bum."
     LANGUAGES C
 )
