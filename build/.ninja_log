@@ -1,8 +1,0 @@
-# ninja log v7
-0	39	1798261271643152104	CMakeFiles/femme-slide.dir/src/main.c.o	83930f32bafc4c2d
-1	55	1798261271644707981	CMakeFiles/femme-slide.dir/src/animation.c.o	fa6ee0ccdf00e93d
-1	86	1798261271644412336	CMakeFiles/femme-slide.dir/src/config.c.o	c7d4bbbaf93198f2
-1	196	1798261271644514681	CMakeFiles/femme-slide.dir/src/sprite.c.o	5a5dac96aa1331b
-0	197	1798261271644271991	CMakeFiles/femme-slide.dir/src/app.c.o	37ec126f0e7cfa53
-1	210	1798261271644820566	CMakeFiles/femme-slide.dir/src/overlay.c.o	b222d3d89159d9ff
-211	281	1798261271854154463	femme-slide	1de878558fedac46
