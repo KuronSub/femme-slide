@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Femme Roomba
+Name=Femme Slide
 Comment=Lightweight native Wayland desktop sprite overlay
-Exec=/usr/local/bin/femme-roomba --startup
+Exec=/usr/local/bin/femme-slide --startup
 Terminal=false
 Categories=Utility;
 X-GNOME-Autostart-enabled=true

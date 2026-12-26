@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(femme-roomba
+project(femme-slide
     VERSION 1.0.0
     DESCRIPTION "Lightweight native Wayland desktop overlay sprite using GTK4 and gtk4-layer-shell"
     LANGUAGES C
@@ -40,8 +40,8 @@ target_compile_definitions(${PROJECT_NAME}
     PRIVATE
         APP_NAME="${PROJECT_NAME}"
         APP_VERSION="${PROJECT_VERSION}"
-        APP_NAMESPACE="femme-roomba"
-        APP_DEFAULT_ASSET="/usr/local/share/femme-roomba/femmeslide.gif"
+        APP_NAMESPACE="femme-slide"
+        APP_DEFAULT_ASSET="/usr/local/share/femme-slide/femmeslide.gif"
 )
 
 target_compile_options(${PROJECT_NAME}

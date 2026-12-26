@@ -6,7 +6,7 @@
 #include "animation.h"
 
 #ifndef APP_NAMESPACE
-#define APP_NAMESPACE "femme-roomba"
+#define APP_NAMESPACE "femme-slide"
 #endif
 
 struct Overlay {
@@ -157,7 +157,7 @@ Overlay *overlay_create(GtkApplication *app,
     GtkWidget *window = gtk_application_window_new(app);
     overlay->window = window;
 
-    gtk_widget_add_css_class(window, "femme-roomba-window");
+    gtk_widget_add_css_class(window, "femme-slide-window");
     gtk_window_set_decorated(GTK_WINDOW(window), FALSE);
     /* Must remain resizable so gtk4-layer-shell can stretch the surface
      * across opposite anchors (LEFT + RIGHT) to the full monitor width. */
@@ -169,8 +169,8 @@ Overlay *overlay_create(GtkApplication *app,
     overlay->css_provider = gtk_css_provider_new();
     gtk_css_provider_load_from_string(
         overlay->css_provider,
-        "window.femme-roomba-window, "
-        "window.femme-roomba-window > * { "
+        "window.femme-slide-window, "
+        "window.femme-slide-window > * { "
         "  background: transparent; "
         "  background-color: transparent; "
         "  border: none; "

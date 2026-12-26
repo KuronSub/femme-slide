@@ -1,5 +1,5 @@
-#ifndef FEMME_ROOMBA_SPRITE_H
-#define FEMME_ROOMBA_SPRITE_H
+#ifndef FEMME_SLIDE_SPRITE_H
+#define FEMME_SLIDE_SPRITE_H
 
 #include <cairo.h>
 #include <glib.h>
@@ -21,4 +21,4 @@ gboolean sprite_advance(Sprite *sprite, gint64 now_us);
  * Valid until the next sprite_advance() or sprite_free() call. */
 cairo_surface_t *sprite_get_surface(const Sprite *sprite, gboolean facing_right);
 
-#endif /* FEMME_ROOMBA_SPRITE_H */
+#endif /* FEMME_SLIDE_SPRITE_H */

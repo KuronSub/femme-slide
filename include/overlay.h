@@ -1,5 +1,5 @@
-#ifndef FEMME_ROOMBA_OVERLAY_H
-#define FEMME_ROOMBA_OVERLAY_H
+#ifndef FEMME_SLIDE_OVERLAY_H
+#define FEMME_SLIDE_OVERLAY_H
 
 #include <gtk/gtk.h>
 #include "config.h"
@@ -14,4 +14,4 @@ Overlay *overlay_create(GtkApplication *app,
 void overlay_destroy(Overlay *overlay);
 void overlay_present(Overlay *overlay);
 
-#endif /* FEMME_ROOMBA_OVERLAY_H */
+#endif /* FEMME_SLIDE_OVERLAY_H */

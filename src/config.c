@@ -8,7 +8,7 @@
 #include <unistd.h>
 
 #ifndef APP_NAME
-#define APP_NAME "femme-roomba"
+#define APP_NAME "femme-slide"
 #endif
 
 #ifndef APP_VERSION
@@ -16,7 +16,7 @@
 #endif
 
 #ifndef APP_DEFAULT_ASSET
-#define APP_DEFAULT_ASSET "/usr/local/share/femme-roomba/femmeslide.gif"
+#define APP_DEFAULT_ASSET "/usr/local/share/femme-slide/femmeslide.gif"
 #endif
 
 #define DEFAULT_HEIGHT 140

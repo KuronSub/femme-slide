@@ -1,9 +1,9 @@
-# Femme Roomba
+# Femme Slide
 
 A lightweight, standalone native Wayland desktop overlay written in **C17** using **GTK4**, **gtk4-layer-shell**, **Cairo**, and **GdkPixbuf**. It displays a transparent, click-through character sprite gliding horizontally across the bottom edge of your screen, bouncing and flipping direction at both screen boundaries.
 
 - **No Python**, no Electron, no Qt, no SDL, no X11/XWayland.
-- **No floating windows**: uses the Wayland `zwlr_layer_shell_v1` protocol (`femme-roomba` namespace, exclusive zone `0`, keyboard interactivity `NONE`).
+- **No floating windows**: uses the Wayland `zwlr_layer_shell_v1` protocol (`femme-slide` namespace, exclusive zone `0`, keyboard interactivity `NONE`).
 - **True click-through**: applies an empty Cairo input region (`cairo_region_create()`) to the underlying `GdkSurface` on realize, map, and resize.
 - **Smooth frame-clock animation**: driven by `gtk_widget_add_tick_callback()` with monotonic frame delta time (`dt`).
 - **Zero per-frame decoding or heap allocations**: static sprites are scaled, horizontally flipped, and pre-rendered into `CAIRO_FORMAT_ARGB32` surfaces once at startup. Animated GIF/WebP frames advance only when their frame delay elapses.
@@ -17,13 +17,13 @@ chmod +x install.sh uninstall.sh
 ./install.sh
 
 # Run with the default sprite (faces left by default, so pass --flip)
-femme-roomba --image /usr/local/share/femme-roomba/femmeslide.gif --flip
+femme-slide --image /usr/local/share/femme-slide/femmeslide.gif --flip
 
 # Run in the background (so you can close the terminal)
-nohup femme-roomba --image /usr/local/share/femme-roomba/femmeslide.gif --flip >/dev/null 2>&1 &
+nohup femme-slide --image /usr/local/share/femme-slide/femmeslide.gif --flip >/dev/null 2>&1 &
 
 # Stop it
-pkill -x femme-roomba
+pkill -x femme-slide
 ```
 
 ## Project Structure
@@ -71,14 +71,14 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ```
 
-The compiled executable is `build/femme-roomba`.
+The compiled executable is `build/femme-slide`.
 
 > **Note on `libgtk4-layer-shell.so` load order:** `CMakeLists.txt` links `gtk4-layer-shell-0` **before** `gtk4` with `-Wl,--no-as-needed`, placing `libgtk4-layer-shell.so` ahead of `libgtk-4.so` in the binary's `DT_NEEDED` table. This avoids needing `LD_PRELOAD` at runtime.
 
 You can verify the link order after building:
 
 ```bash
-readelf -d build/femme-roomba | grep NEEDED
+readelf -d build/femme-slide | grep NEEDED
 ```
 
 `libgtk4-layer-shell.so` should appear before `libgtk-4.so`.
@@ -96,7 +96,7 @@ chmod +x install.sh uninstall.sh
 1. Verifies Arch Linux / `pacman` availability.
 2. Installs required dependencies with `pacman -S --needed` (never runs `pacman -Syu`).
 3. Builds in Release mode using CMake + Ninja.
-4. Installs `/usr/local/bin/femme-roomba` (`0755`) and `/usr/local/share/femme-roomba/femmeslide.gif` (`0644`).
+4. Installs `/usr/local/bin/femme-slide` (`0755`) and `/usr/local/share/femme-slide/femmeslide.gif` (`0644`).
 5. Does **not** modify Niri, iNiR, or global GTK configuration files.
 
 ### Uninstall
@@ -105,7 +105,7 @@ chmod +x install.sh uninstall.sh
 ./uninstall.sh
 ```
 
-Removes `/usr/local/bin/femme-roomba` and `/usr/local/share/femme-roomba/femmeslide.gif`. Removes `/usr/local/share/femme-roomba/` only if it is empty, preserving any user-provided images.
+Removes `/usr/local/bin/femme-slide` and `/usr/local/share/femme-slide/femmeslide.gif`. Removes `/usr/local/share/femme-slide/` only if it is empty, preserving any user-provided images.
 
 ## CLI Options & Usage Examples
 
@@ -117,7 +117,7 @@ Removes `/usr/local/bin/femme-roomba` and `/usr/local/share/femme-roomba/femmesl
 | `-l`, `--layer overlay\|top\|bottom` | Wayland layer-shell layer | `overlay` |
 | `-m`, `--margin-bottom PIXELS` | Distance from the bottom edge in logical pixels (`0..4096`) | `0` |
 | `-f`, `--flip` | Invert horizontal flip (use when the source image faces left) | `false` |
-| `-S`, `--startup` | Startup mode: uses default `/usr/local/share/femme-roomba/femmeslide.gif` with `--flip` enabled | `false` |
+| `-S`, `--startup` | Startup mode: uses default `/usr/local/share/femme-slide/femmeslide.gif` with `--flip` enabled | `false` |
 | `-v`, `--version` | Print version and exit | — |
 | `-h`, `--help` | Show CLI help and exit | — |
 
@@ -125,26 +125,26 @@ Removes `/usr/local/bin/femme-roomba` and `/usr/local/share/femme-roomba/femmesl
 
 ```bash
 # 1. Default animated GIF sprite with calm glide speed (40 px/s)
-femme-roomba --image /usr/local/share/femme-roomba/femmeslide.gif --flip
+femme-slide --image /usr/local/share/femme-slide/femmeslide.gif --flip
 
 # 2. Custom animated GIF (both plain paths and file:// URIs work)
-femme-roomba --image ~/path/to/sprite.gif
+femme-slide --image ~/path/to/sprite.gif
 
 # 3. If your GIF/PNG faces LEFT by default, add --flip so it faces the direction it moves
-femme-roomba --image ~/path/to/sprite.gif --flip
+femme-slide --image ~/path/to/sprite.gif --flip
 
 # 4. Slower or faster glide
-femme-roomba --image ~/path/to/sprite.gif --flip --speed 25
-femme-roomba --image ~/path/to/sprite.gif --flip --speed 80
+femme-slide --image ~/path/to/sprite.gif --flip --speed 25
+femme-slide --image ~/path/to/sprite.gif --flip --speed 80
 
 # 5. Smaller sprite on the bottom layer, lifted 40px above a dock/bar
-femme-roomba --image ~/path/to/sprite.gif --height 96 --layer bottom --margin-bottom 40
+femme-slide --image ~/path/to/sprite.gif --height 96 --layer bottom --margin-bottom 40
 
 # 6. Silence the harmless GTK4 Vulkan swapchain resize warning on startup
-GSK_RENDERER=cairo femme-roomba --image ~/path/to/sprite.gif --flip
+GSK_RENDERER=cairo femme-slide --image ~/path/to/sprite.gif --flip
 
 # 7. Stop running instance(s)
-pkill -x femme-roomba
+pkill -x femme-slide
 ```
 
 ### Updating After Rebuilding
@@ -152,7 +152,7 @@ pkill -x femme-roomba
 If you already installed once and rebuilt with `cmake --build build --parallel`:
 
 ```bash
-sudo install -Dm755 build/femme-roomba /usr/local/bin/femme-roomba
+sudo install -Dm755 build/femme-slide /usr/local/bin/femme-slide
 ```
 
 ## Optional Niri Integration
@@ -161,18 +161,18 @@ Add the following to your `~/.config/niri/config.kdl` (not modified automaticall
 
 ```kdl
 layer-rule {
-    match namespace="^femme-roomba$"
+    match namespace="^femme-slide$"
     shadow {
         off
     }
 }
 
 // Startup mode (uses default femmeslide.gif with flipping enabled):
-spawn-at-startup "/usr/local/bin/femme-roomba" "--startup"
+spawn-at-startup "/usr/local/bin/femme-slide" "--startup"
 
 // Or customize speed / height / another sprite:
-// spawn-at-startup "/usr/local/bin/femme-roomba" "--startup" "--speed" "30"
-// spawn-at-startup "/usr/local/bin/femme-roomba" "--image" "/home/YOU/path/to/sprite.gif" "--flip" "--speed" "35"
+// spawn-at-startup "/usr/local/bin/femme-slide" "--startup" "--speed" "30"
+// spawn-at-startup "/usr/local/bin/femme-slide" "--image" "/home/YOU/path/to/sprite.gif" "--flip" "--speed" "35"
 ```
 
 After reloading Niri, you can inspect the active layer surface:
@@ -181,7 +181,7 @@ After reloading Niri, you can inspect the active layer surface:
 niri msg layers
 ```
 
-You should see a surface with namespace `femme-roomba` on your configured layer (`Overlay`, `Top`, or `Bottom`).
+You should see a surface with namespace `femme-slide` on your configured layer (`Overlay`, `Top`, or `Bottom`).
 
 To validate a Niri config file before reloading:
 
@@ -191,16 +191,16 @@ niri validate -c ~/.config/niri/config.kdl
 
 ## Optional iNiR Integration
 
-Femme Roomba is **not** a QuickShell/QML widget and should not be imported into iNiR's internal widget tree. If you use iNiR, launch Femme Roomba as an independent external process:
+Femme Slide is **not** a QuickShell/QML widget and should not be imported into iNiR's internal widget tree. If you use iNiR, launch Femme Slide as an independent external process:
 
 - Start it from your Niri `spawn-at-startup` entry above, **or**
 - Trigger it from an iNiR keybind / launcher action invoking:
   ```bash
-  /usr/local/bin/femme-roomba --image /usr/local/share/femme-roomba/femmeslide.gif --flip
+  /usr/local/bin/femme-slide --image /usr/local/share/femme-slide/femmeslide.gif --flip
   ```
 - To stop it:
   ```bash
-  pkill -x femme-roomba
+  pkill -x femme-slide
   ```
 
 ## Verifying Transparency and Click-Through
@@ -214,7 +214,7 @@ Femme Roomba is **not** a QuickShell/QML widget and should not be imported into 
 After launching in your Wayland session, measure actual resident memory (RSS) and CPU usage:
 
 ```bash
-ps -o pid,rss,vsz,pcpu,comm -p "$(pgrep -x femme-roomba)"
+ps -o pid,rss,vsz,pcpu,comm -p "$(pgrep -x femme-slide)"
 ```
 
 (`rss` is reported in KiB.)
@@ -225,8 +225,8 @@ ps -o pid,rss,vsz,pcpu,comm -p "$(pgrep -x femme-roomba)"
   - Confirm you are running under a Wayland compositor that supports `wlr-layer-shell` (e.g., Niri, Sway, Hyprland), not X11 or XWayland.
   - Ensure `GDK_BACKEND` is not forced to `x11`.
 - **Window appears as a normal floating window instead of a layer overlay**
-  - Verify `libgtk4-layer-shell.so` appears before `libgtk-4.so` in `readelf -d $(command -v femme-roomba) | grep NEEDED`.
-  - As a temporary diagnostic, test with `LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so femme-roomba --image /usr/local/share/femme-roomba/femmeslide.gif --flip`.
+  - Verify `libgtk4-layer-shell.so` appears before `libgtk-4.so` in `readelf -d $(command -v femme-slide) | grep NEEDED`.
+  - As a temporary diagnostic, test with `LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so femme-slide --image /usr/local/share/femme-slide/femmeslide.gif --flip`.
 - **`vkAcquireNextImageKHR(): VK_ERROR_OUT_OF_DATE_KHR` warning on startup**
   - Harmless GTK4 Vulkan swapchain resize warning triggered when Niri sends the initial layer surface width. To avoid it, run with `GSK_RENDERER=cairo` (or `GSK_RENDERER=ngl`).
 - **Sprite moves backwards (facing left while gliding right)**

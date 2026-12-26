@@ -1,5 +1,5 @@
-#ifndef FEMME_ROOMBA_CONFIG_H
-#define FEMME_ROOMBA_CONFIG_H
+#ifndef FEMME_SLIDE_CONFIG_H
+#define FEMME_SLIDE_CONFIG_H
 
 #include <glib.h>
 
@@ -29,4 +29,4 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
 void config_clear(AppConfig *config);
 const char *config_layer_name(OverlayLayer layer);
 
-#endif /* FEMME_ROOMBA_CONFIG_H */
+#endif /* FEMME_SLIDE_CONFIG_H */

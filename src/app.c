@@ -6,7 +6,7 @@
 #include "sprite.h"
 
 #ifndef APP_NAME
-#define APP_NAME "femme-roomba"
+#define APP_NAME "femme-slide"
 #endif
 
 typedef struct {
@@ -64,7 +64,7 @@ int app_run(const AppConfig *config) {
     };
 
     GtkApplication *app = gtk_application_new(
-        "io.github.femme-roomba",
+        "io.github.femme-slide",
         G_APPLICATION_NON_UNIQUE
     );
     if (app == NULL) {

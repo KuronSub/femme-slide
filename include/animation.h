@@ -1,5 +1,5 @@
-#ifndef FEMME_ROOMBA_ANIMATION_H
-#define FEMME_ROOMBA_ANIMATION_H
+#ifndef FEMME_SLIDE_ANIMATION_H
+#define FEMME_SLIDE_ANIMATION_H
 
 #include <glib.h>
 
@@ -20,4 +20,4 @@ void animation_set_bounds(AnimationState *state, double viewport_width, double s
  * Returns TRUE if position or direction changed. */
 gboolean animation_step(AnimationState *state, gint64 now_us);
 
-#endif /* FEMME_ROOMBA_ANIMATION_H */
+#endif /* FEMME_SLIDE_ANIMATION_H */
