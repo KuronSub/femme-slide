@@ -4,7 +4,7 @@ set -euo pipefail
 readonly APP_NAME="femme-roomba"
 readonly INSTALL_BIN="/usr/local/bin/${APP_NAME}"
 readonly INSTALL_ASSET_DIR="/usr/local/share/${APP_NAME}"
-readonly INSTALL_ASSET="${INSTALL_ASSET_DIR}/${APP_NAME}.png"
+readonly INSTALL_ASSET="${INSTALL_ASSET_DIR}/femmeslide.gif"
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly BUILD_DIR="${SCRIPT_DIR}/build"
 
@@ -72,7 +72,7 @@ build_project() {
 
 install_files() {
     local built_bin="${BUILD_DIR}/${APP_NAME}"
-    local src_asset="${SCRIPT_DIR}/assets/${APP_NAME}.png"
+    local src_asset="${SCRIPT_DIR}/assets/femmeslide.gif"
 
     if [[ ! -x "${built_bin}" ]]; then
         error "Built executable not found: ${built_bin}"
@@ -99,10 +99,10 @@ Installation complete.
   Asset      : ${INSTALL_ASSET}
 
 Quick start:
-  ${APP_NAME} --image ${INSTALL_ASSET}
+  ${APP_NAME} --image ${INSTALL_ASSET} --flip
 
 Common options:
-  ${APP_NAME} --image /path/to/sprite.png --height 140 --speed 120 --layer overlay --margin-bottom 0
+  ${APP_NAME} --image /path/to/sprite.gif --flip --height 140 --speed 40 --layer overlay --margin-bottom 0
   ${APP_NAME} --help
   ${APP_NAME} --version
 

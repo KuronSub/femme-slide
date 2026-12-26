@@ -15,6 +15,10 @@
 #define APP_VERSION "1.0.0"
 #endif
 
+#ifndef APP_DEFAULT_ASSET
+#define APP_DEFAULT_ASSET "/usr/local/share/femme-roomba/femmeslide.gif"
+#endif
+
 #define DEFAULT_HEIGHT 140
 #define MAX_HEIGHT 4096
 #define DEFAULT_SPEED 40.0
@@ -79,11 +83,12 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
     char *layer_str = NULL;
     int margin_bottom = DEFAULT_MARGIN_BOTTOM;
     gboolean flip_default = FALSE;
+    gboolean startup_mode = FALSE;
     gboolean show_version = FALSE;
 
     const GOptionEntry entries[] = {
         { "image", 'i', G_OPTION_FLAG_NONE, G_OPTION_ARG_FILENAME, &image_path,
-          "Path to sprite image (PNG, GIF, or WebP) [required]", "PATH" },
+          "Path or file:// URI to sprite image (PNG, GIF, or WebP)", "PATH" },
         { "height", 'H', G_OPTION_FLAG_NONE, G_OPTION_ARG_INT, &height,
           "Sprite height in logical pixels (default: 140)", "PIXELS" },
         { "speed", 's', G_OPTION_FLAG_NONE, G_OPTION_ARG_DOUBLE, &speed,
@@ -94,6 +99,8 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
           "Bottom margin in logical pixels (default: 0)", "PIXELS" },
         { "flip", 'f', G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, &flip_default,
           "Invert horizontal flip (use when source image faces left)", NULL },
+        { "startup", 'S', G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, &startup_mode,
+          "Startup mode: use default sprite with horizontal flip enabled", NULL },
         { "version", 'v', G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE, &show_version,
           "Print version information and exit", NULL },
         G_OPTION_ENTRY_NULL
@@ -132,8 +139,16 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
         return CONFIG_PARSE_ERROR;
     }
 
+    if (startup_mode) {
+        if (image_path == NULL || image_path[0] == '\0') {
+            g_free(image_path);
+            image_path = g_strdup(APP_DEFAULT_ASSET);
+        }
+        flip_default = TRUE;
+    }
+
     if (image_path == NULL || image_path[0] == '\0') {
-        fprintf(stderr, "%s: error: --image PATH is required\n", APP_NAME);
+        fprintf(stderr, "%s: error: --image PATH is required (or pass --startup)\n", APP_NAME);
         g_free(image_path);
         g_free(layer_str);
         return CONFIG_PARSE_ERROR;
@@ -218,5 +233,6 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
     out_config->layer = layer;
     out_config->margin_bottom = margin_bottom;
     out_config->flip_default = flip_default;
+    out_config->startup_mode = startup_mode;
     return CONFIG_PARSE_OK;
 }

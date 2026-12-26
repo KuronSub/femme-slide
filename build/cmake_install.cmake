@@ -59,7 +59,7 @@ if(CMAKE_INSTALL_COMPONENT STREQUAL "Unspecified" OR NOT CMAKE_INSTALL_COMPONENT
 endif()
 
 if(CMAKE_INSTALL_COMPONENT STREQUAL "Unspecified" OR NOT CMAKE_INSTALL_COMPONENT)
-  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/share/femme-roomba" TYPE FILE FILES "/home/loliconhihi/Documents/Projects/Feme_Soule/assets/femme-roomba.png")
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/share/femme-roomba" TYPE FILE FILES "/home/loliconhihi/Documents/Projects/Feme_Soule/assets/femmeslide.gif")
 endif()
 
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT

@@ -41,7 +41,7 @@ target_compile_definitions(${PROJECT_NAME}
         APP_NAME="${PROJECT_NAME}"
         APP_VERSION="${PROJECT_VERSION}"
         APP_NAMESPACE="femme-roomba"
-        APP_DEFAULT_ASSET="/usr/local/share/femme-roomba/femme-roomba.png"
+        APP_DEFAULT_ASSET="/usr/local/share/femme-roomba/femmeslide.gif"
 )
 
 target_compile_options(${PROJECT_NAME}
@@ -80,6 +80,6 @@ install(TARGETS ${PROJECT_NAME}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-install(FILES assets/femme-roomba.png
+install(FILES assets/femmeslide.gif
     DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}
 )

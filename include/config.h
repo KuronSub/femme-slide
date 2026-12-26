@@ -16,6 +16,7 @@ typedef struct {
     OverlayLayer layer;
     int margin_bottom;
     gboolean flip_default;
+    gboolean startup_mode;
 } AppConfig;
 
 typedef enum {

@@ -4,7 +4,7 @@ set -euo pipefail
 readonly APP_NAME="femme-roomba"
 readonly INSTALL_BIN="/usr/local/bin/${APP_NAME}"
 readonly INSTALL_ASSET_DIR="/usr/local/share/${APP_NAME}"
-readonly INSTALL_ASSET="${INSTALL_ASSET_DIR}/${APP_NAME}.png"
+readonly INSTALL_ASSET="${INSTALL_ASSET_DIR}/femmeslide.gif"
 
 info()  { printf '[info] %s\n' "$*"; }
 error() { printf '[error] %s\n' "$*" >&2; }

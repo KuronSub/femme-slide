@@ -9,6 +9,23 @@ A lightweight, standalone native Wayland desktop overlay written in **C17** usin
 - **Zero per-frame decoding or heap allocations**: static sprites are scaled, horizontally flipped, and pre-rendered into `CAIRO_FORMAT_ARGB32` surfaces once at startup. Animated GIF/WebP frames advance only when their frame delay elapses.
 - **Fully independent**: works with or without iNiR or QuickShell and never modifies desktop configs or global GTK themes.
 
+## Quick Start
+
+```bash
+# Install on Arch Linux / pacman-based distros
+chmod +x install.sh uninstall.sh
+./install.sh
+
+# Run with the default sprite (faces left by default, so pass --flip)
+femme-roomba --image /usr/local/share/femme-roomba/femmeslide.gif --flip
+
+# Run in the background (so you can close the terminal)
+nohup femme-roomba --image /usr/local/share/femme-roomba/femmeslide.gif --flip >/dev/null 2>&1 &
+
+# Stop it
+pkill -x femme-roomba
+```
+
 ## Project Structure
 
 ```text
@@ -19,7 +36,7 @@ A lightweight, standalone native Wayland desktop overlay written in **C17** usin
 ├── install.sh
 ├── uninstall.sh
 ├── assets/
-│   └── femme-roomba.png
+│   └── femmeslide.gif
 ├── include/
 │   ├── animation.h
 │   ├── app.h
@@ -79,7 +96,7 @@ chmod +x install.sh uninstall.sh
 1. Verifies Arch Linux / `pacman` availability.
 2. Installs required dependencies with `pacman -S --needed` (never runs `pacman -Syu`).
 3. Builds in Release mode using CMake + Ninja.
-4. Installs `/usr/local/bin/femme-roomba` (`0755`) and `/usr/local/share/femme-roomba/femme-roomba.png` (`0644`).
+4. Installs `/usr/local/bin/femme-roomba` (`0755`) and `/usr/local/share/femme-roomba/femmeslide.gif` (`0644`).
 5. Does **not** modify Niri, iNiR, or global GTK configuration files.
 
 ### Uninstall
@@ -88,33 +105,54 @@ chmod +x install.sh uninstall.sh
 ./uninstall.sh
 ```
 
-Removes `/usr/local/bin/femme-roomba` and `/usr/local/share/femme-roomba/femme-roomba.png`. Removes `/usr/local/share/femme-roomba/` only if it is empty, preserving any user-provided images.
+Removes `/usr/local/bin/femme-roomba` and `/usr/local/share/femme-roomba/femmeslide.gif`. Removes `/usr/local/share/femme-roomba/` only if it is empty, preserving any user-provided images.
 
 ## CLI Options & Usage Examples
 
 | Option | Description | Default |
 | --- | --- | --- |
-| `-i`, `--image PATH` | Path to sprite image (PNG, GIF, or WebP) — **required** | — |
+| `-i`, `--image PATH` | Path or `file://` URI to sprite image (PNG, GIF, or WebP) | required unless `--startup` |
 | `-H`, `--height PIXELS` | Target sprite height in logical pixels (`1..4096`), aspect ratio preserved | `140` |
 | `-s`, `--speed PIXELS_PER_SECOND` | Horizontal glide speed (`0..10000`) | `40` |
 | `-l`, `--layer overlay\|top\|bottom` | Wayland layer-shell layer | `overlay` |
 | `-m`, `--margin-bottom PIXELS` | Distance from the bottom edge in logical pixels (`0..4096`) | `0` |
 | `-f`, `--flip` | Invert horizontal flip (use when the source image faces left) | `false` |
+| `-S`, `--startup` | Startup mode: uses default `/usr/local/share/femme-roomba/femmeslide.gif` with `--flip` enabled | `false` |
 | `-v`, `--version` | Print version and exit | — |
 | `-h`, `--help` | Show CLI help and exit | — |
 
-Examples:
+### Common Examples
 
 ```bash
-# Run with default sprite and settings
-femme-roomba --image /usr/local/share/femme-roomba/femme-roomba.png
+# 1. Default animated GIF sprite with calm glide speed (40 px/s)
+femme-roomba --image /usr/local/share/femme-roomba/femmeslide.gif --flip
 
-# Smaller, faster sprite placed on the bottom layer above a 40px dock
-femme-roomba --image /usr/local/share/femme-roomba/femme-roomba.png \
-  --height 96 --speed 180 --layer bottom --margin-bottom 40
+# 2. Custom animated GIF (both plain paths and file:// URIs work)
+femme-roomba --image ~/path/to/sprite.gif
 
-# Run with an animated GIF/WebP (requires matching GdkPixbuf loader)
-femme-roomba --image ~/Pictures/sprites/roomba.gif --height 128 --speed 100
+# 3. If your GIF/PNG faces LEFT by default, add --flip so it faces the direction it moves
+femme-roomba --image ~/path/to/sprite.gif --flip
+
+# 4. Slower or faster glide
+femme-roomba --image ~/path/to/sprite.gif --flip --speed 25
+femme-roomba --image ~/path/to/sprite.gif --flip --speed 80
+
+# 5. Smaller sprite on the bottom layer, lifted 40px above a dock/bar
+femme-roomba --image ~/path/to/sprite.gif --height 96 --layer bottom --margin-bottom 40
+
+# 6. Silence the harmless GTK4 Vulkan swapchain resize warning on startup
+GSK_RENDERER=cairo femme-roomba --image ~/path/to/sprite.gif --flip
+
+# 7. Stop running instance(s)
+pkill -x femme-roomba
+```
+
+### Updating After Rebuilding
+
+If you already installed once and rebuilt with `cmake --build build --parallel`:
+
+```bash
+sudo install -Dm755 build/femme-roomba /usr/local/bin/femme-roomba
 ```
 
 ## Optional Niri Integration
@@ -129,7 +167,12 @@ layer-rule {
     }
 }
 
-spawn-at-startup "/usr/local/bin/femme-roomba" "--image" "/usr/local/share/femme-roomba/femme-roomba.png"
+// Startup mode (uses default femmeslide.gif with flipping enabled):
+spawn-at-startup "/usr/local/bin/femme-roomba" "--startup"
+
+// Or customize speed / height / another sprite:
+// spawn-at-startup "/usr/local/bin/femme-roomba" "--startup" "--speed" "30"
+// spawn-at-startup "/usr/local/bin/femme-roomba" "--image" "/home/YOU/path/to/sprite.gif" "--flip" "--speed" "35"
 ```
 
 After reloading Niri, you can inspect the active layer surface:
@@ -153,7 +196,7 @@ Femme Roomba is **not** a QuickShell/QML widget and should not be imported into 
 - Start it from your Niri `spawn-at-startup` entry above, **or**
 - Trigger it from an iNiR keybind / launcher action invoking:
   ```bash
-  /usr/local/bin/femme-roomba --image /usr/local/share/femme-roomba/femme-roomba.png
+  /usr/local/bin/femme-roomba --image /usr/local/share/femme-roomba/femmeslide.gif --flip
   ```
 - To stop it:
   ```bash
@@ -183,7 +226,11 @@ ps -o pid,rss,vsz,pcpu,comm -p "$(pgrep -x femme-roomba)"
   - Ensure `GDK_BACKEND` is not forced to `x11`.
 - **Window appears as a normal floating window instead of a layer overlay**
   - Verify `libgtk4-layer-shell.so` appears before `libgtk-4.so` in `readelf -d $(command -v femme-roomba) | grep NEEDED`.
-  - As a temporary diagnostic, test with `LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so femme-roomba --image /usr/local/share/femme-roomba/femme-roomba.png`.
+  - As a temporary diagnostic, test with `LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so femme-roomba --image /usr/local/share/femme-roomba/femmeslide.gif --flip`.
+- **`vkAcquireNextImageKHR(): VK_ERROR_OUT_OF_DATE_KHR` warning on startup**
+  - Harmless GTK4 Vulkan swapchain resize warning triggered when Niri sends the initial layer surface width. To avoid it, run with `GSK_RENDERER=cairo` (or `GSK_RENDERER=ngl`).
+- **Sprite moves backwards (facing left while gliding right)**
+  - Your source image faces left by default. Pass `-f` / `--flip` to invert the horizontal flip.
 - **Animated WebP does not animate or fails to load**
   - Install `webp-pixbuf-loader` (`sudo pacman -S --needed webp-pixbuf-loader`).
 - **Sprite is clipped or positioned above/below expected height**
