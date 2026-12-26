@@ -19,6 +19,8 @@ struct Overlay {
     gboolean flip_default;
     guint tick_id;
     int last_drawn_x;
+    int last_drawn_y;
+    ScreenEdge last_drawn_edge;
     gboolean last_drawn_dir;
     gboolean has_drawn;
 };
@@ -56,14 +58,41 @@ static void on_window_map(GtkWidget *widget, gpointer user_data) {
     apply_click_through((Overlay *)user_data);
 }
 
+static void update_bounds(Overlay *overlay, int width, int height) {
+    int x, y, content_w, content_h;
+    sprite_get_content_box(overlay->sprite, TRUE, &x, &y, &content_w, &content_h);
+    animation_set_bounds(&overlay->anim, (double)width, (double)height,
+                         (double)content_w, (double)content_h);
+}
+
 static void on_drawing_area_resize(GtkDrawingArea *area, int width, int height, gpointer user_data) {
     (void)area;
-    (void)height;
     Overlay *overlay = (Overlay *)user_data;
 
-    animation_set_bounds(&overlay->anim, (double)width, (double)sprite_get_width(overlay->sprite));
+    update_bounds(overlay, width, height);
     apply_click_through(overlay);
     gtk_widget_queue_draw(overlay->drawing_area);
+}
+
+/* Maps the visible box (origin at its unrotated top-left) onto the screen so
+ * that the sprite's feet always rest against the edge it is travelling along. */
+static void edge_transform(cairo_matrix_t *m, ScreenEdge edge,
+                           int x, int y, int w, int h) {
+    switch (edge) {
+        case EDGE_LEFT:
+            cairo_matrix_init(m, 0, 1, -1, 0, x + h, y);
+            break;
+        case EDGE_TOP:
+            cairo_matrix_init(m, -1, 0, 0, -1, x + w, y + h);
+            break;
+        case EDGE_RIGHT:
+            cairo_matrix_init(m, 0, -1, 1, 0, x, y + w);
+            break;
+        case EDGE_BOTTOM:
+        default:
+            cairo_matrix_init(m, 1, 0, 0, 1, x, y);
+            break;
+    }
 }
 
 static void on_draw(GtkDrawingArea *area,
@@ -87,12 +116,25 @@ static void on_draw(GtkDrawingArea *area,
         return;
     }
 
+    int box_x, box_y, box_w, box_h;
+    sprite_get_content_box(overlay->sprite, face_unflipped, &box_x, &box_y, &box_w, &box_h);
+
     const int draw_x = (int)floor(overlay->anim.x);
+    const int draw_y = (int)floor(overlay->anim.y);
+
+    cairo_matrix_t matrix;
+    edge_transform(&matrix, overlay->anim.edge, draw_x, draw_y, box_w, box_h);
+
+    cairo_save(cr);
+    cairo_transform(cr, &matrix);
     cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
-    cairo_set_source_surface(cr, surface, (double)draw_x, 0.0);
+    cairo_set_source_surface(cr, surface, (double)-box_x, (double)-box_y);
     cairo_paint(cr);
+    cairo_restore(cr);
 
     overlay->last_drawn_x = draw_x;
+    overlay->last_drawn_y = draw_y;
+    overlay->last_drawn_edge = overlay->anim.edge;
     overlay->last_drawn_dir = overlay->anim.moving_right;
     overlay->has_drawn = TRUE;
 }
@@ -103,18 +145,20 @@ static gboolean on_tick(GtkWidget *widget, GdkFrameClock *frame_clock, gpointer 
 
     const gboolean frame_updated = sprite_advance(overlay->sprite, now_us);
     const int cur_w = gtk_widget_get_width(widget);
-    if (frame_updated || (cur_w > 0 && (double)cur_w != overlay->anim.viewport_width)) {
-        animation_set_bounds(&overlay->anim,
-                             (double)cur_w,
-                             (double)sprite_get_width(overlay->sprite));
+    const int cur_h = gtk_widget_get_height(widget);
+    if (frame_updated ||
+        (cur_w > 0 && (double)cur_w != overlay->anim.viewport_width) ||
+        (cur_h > 0 && (double)cur_h != overlay->anim.viewport_height)) {
+        update_bounds(overlay, cur_w, cur_h);
     }
 
     const gboolean moved = animation_step(&overlay->anim, now_us);
-    const int next_x = (int)floor(overlay->anim.x);
 
     if (!overlay->has_drawn ||
         frame_updated ||
-        (moved && (next_x != overlay->last_drawn_x ||
+        (moved && ((int)floor(overlay->anim.x) != overlay->last_drawn_x ||
+                   (int)floor(overlay->anim.y) != overlay->last_drawn_y ||
+                   overlay->anim.edge != overlay->last_drawn_edge ||
                    overlay->anim.moving_right != overlay->last_drawn_dir))) {
         gtk_widget_queue_draw(widget);
     }
@@ -152,7 +196,8 @@ Overlay *overlay_create(GtkApplication *app,
         return NULL;
     }
 
-    animation_init(&overlay->anim, config->speed, (double)sprite_get_width(sprite));
+    animation_init(&overlay->anim, config->animation, config->speed);
+    const gboolean fullscreen = (config->animation == ANIMATION_FULLSCREEN);
 
     GtkWidget *window = gtk_application_window_new(app);
     overlay->window = window;
@@ -197,8 +242,12 @@ Overlay *overlay_create(GtkApplication *app,
     gtk_layer_set_anchor(gtk_win, GTK_LAYER_SHELL_EDGE_LEFT, TRUE);
     gtk_layer_set_anchor(gtk_win, GTK_LAYER_SHELL_EDGE_RIGHT, TRUE);
     gtk_layer_set_anchor(gtk_win, GTK_LAYER_SHELL_EDGE_BOTTOM, TRUE);
+    /* Fullscreen needs the whole output; other modes only a bottom strip. */
+    gtk_layer_set_anchor(gtk_win, GTK_LAYER_SHELL_EDGE_TOP, fullscreen);
     gtk_layer_set_margin(gtk_win, GTK_LAYER_SHELL_EDGE_BOTTOM, config->margin_bottom);
-    gtk_layer_set_exclusive_zone(gtk_win, 0);
+    /* -1: ignore space reserved by panels and docks, so that the surface
+     * edges are the real screen edges. */
+    gtk_layer_set_exclusive_zone(gtk_win, -1);
     gtk_layer_set_keyboard_mode(gtk_win, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
 
     GtkWidget *drawing_area = gtk_drawing_area_new();
@@ -206,7 +255,7 @@ Overlay *overlay_create(GtkApplication *app,
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(drawing_area),
                                         sprite_get_height(sprite));
     gtk_widget_set_hexpand(drawing_area, TRUE);
-    gtk_widget_set_vexpand(drawing_area, FALSE);
+    gtk_widget_set_vexpand(drawing_area, fullscreen);
     gtk_widget_set_can_target(drawing_area, FALSE);
     gtk_widget_set_can_focus(drawing_area, FALSE);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(drawing_area), on_draw, overlay, NULL);

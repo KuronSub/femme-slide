@@ -2,6 +2,7 @@
 #define FEMME_SLIDE_CONFIG_H
 
 #include <glib.h>
+#include "animation.h"
 
 typedef enum {
     LAYER_OVERLAY = 0,
@@ -14,6 +15,7 @@ typedef struct {
     int height;
     double speed;
     OverlayLayer layer;
+    AnimationMode animation;
     int margin_bottom;
     gboolean flip_default;
     gboolean startup_mode;

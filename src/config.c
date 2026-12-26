@@ -12,7 +12,7 @@
 #endif
 
 #ifndef APP_VERSION
-#define APP_VERSION "1.0.0"
+#define APP_VERSION "1.1"
 #endif
 
 #ifndef APP_DEFAULT_ASSET
@@ -42,6 +42,26 @@ static gboolean parse_layer(const char *value, OverlayLayer *out_layer) {
     if (g_ascii_strcasecmp(value, "bottom") == 0) {
         *out_layer = LAYER_BOTTOM;
         return TRUE;
+    }
+    return FALSE;
+}
+
+static gboolean parse_animation(const char *value, AnimationMode *out_mode) {
+    static const struct {
+        const char *name;
+        AnimationMode mode;
+    } modes[] = {
+        { "default", ANIMATION_DEFAULT },
+        { "bounce", ANIMATION_BOUNCE },
+        { "inverted", ANIMATION_INVERTED },
+        { "fullscreen", ANIMATION_FULLSCREEN },
+    };
+
+    for (gsize i = 0; i < G_N_ELEMENTS(modes); i++) {
+        if (g_ascii_strcasecmp(value, modes[i].name) == 0) {
+            *out_mode = modes[i].mode;
+            return TRUE;
+        }
     }
     return FALSE;
 }
@@ -81,6 +101,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
     int height = DEFAULT_HEIGHT;
     double speed = DEFAULT_SPEED;
     char *layer_str = NULL;
+    char *animation_str = NULL;
     int margin_bottom = DEFAULT_MARGIN_BOTTOM;
     gboolean flip_default = FALSE;
     gboolean startup_mode = FALSE;
@@ -92,7 +113,10 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
         { "height", 'H', G_OPTION_FLAG_NONE, G_OPTION_ARG_INT, &height,
           "Sprite height in logical pixels (default: 140)", "PIXELS" },
         { "speed", 's', G_OPTION_FLAG_NONE, G_OPTION_ARG_DOUBLE, &speed,
-          "Horizontal speed in pixels per second (default: 40)", "PIXELS_PER_SECOND" },
+          "Movement speed in pixels per second (default: 40)", "PIXELS_PER_SECOND" },
+        { "animation", 'a', G_OPTION_FLAG_NONE, G_OPTION_ARG_STRING, &animation_str,
+          "default (right to left), bounce, inverted (left to right), "
+          "or fullscreen (all four edges)", "MODE" },
         { "layer", 'l', G_OPTION_FLAG_NONE, G_OPTION_ARG_STRING, &layer_str,
           "Wayland layer: overlay, top, or bottom (default: overlay)", "LAYER" },
         { "margin-bottom", 'm', G_OPTION_FLAG_NONE, G_OPTION_ARG_INT, &margin_bottom,
@@ -109,7 +133,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
     GOptionContext *context = g_option_context_new("- Wayland desktop sprite overlay");
     g_option_context_set_summary(
         context,
-        "Displays a transparent, click-through sprite gliding horizontally along the bottom edge."
+        "Displays a transparent, click-through sprite sliding along the screen edges."
     );
     g_option_context_add_main_entries(context, entries, NULL);
 
@@ -120,6 +144,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
         g_option_context_free(context);
         g_free(image_path);
         g_free(layer_str);
+        g_free(animation_str);
         return CONFIG_PARSE_ERROR;
     }
 
@@ -129,6 +154,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
         printf("%s %s\n", APP_NAME, APP_VERSION);
         g_free(image_path);
         g_free(layer_str);
+        g_free(animation_str);
         return CONFIG_PARSE_EXIT_OK;
     }
 
@@ -136,6 +162,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
         fprintf(stderr, "%s: error: unexpected positional argument '%s'\n", APP_NAME, (*argv)[1]);
         g_free(image_path);
         g_free(layer_str);
+        g_free(animation_str);
         return CONFIG_PARSE_ERROR;
     }
 
@@ -151,6 +178,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
         fprintf(stderr, "%s: error: --image PATH is required (or pass --startup)\n", APP_NAME);
         g_free(image_path);
         g_free(layer_str);
+        g_free(animation_str);
         return CONFIG_PARSE_ERROR;
     }
 
@@ -162,6 +190,8 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
             g_clear_error(&error);
             g_free(image_path);
             g_free(layer_str);
+            g_free(animation_str);
+        g_free(animation_str);
             return CONFIG_PARSE_ERROR;
         }
         g_free(image_path);
@@ -173,6 +203,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
         fprintf(stderr, "%s: error: image file not found or inaccessible: %s\n", APP_NAME, image_path);
         g_free(image_path);
         g_free(layer_str);
+        g_free(animation_str);
         return CONFIG_PARSE_ERROR;
     }
 
@@ -180,6 +211,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
         fprintf(stderr, "%s: error: image path is not a regular file: %s\n", APP_NAME, image_path);
         g_free(image_path);
         g_free(layer_str);
+        g_free(animation_str);
         return CONFIG_PARSE_ERROR;
     }
 
@@ -187,6 +219,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
         fprintf(stderr, "%s: error: image file is not readable: %s\n", APP_NAME, image_path);
         g_free(image_path);
         g_free(layer_str);
+        g_free(animation_str);
         return CONFIG_PARSE_ERROR;
     }
 
@@ -195,6 +228,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
                 APP_NAME, MAX_HEIGHT, height);
         g_free(image_path);
         g_free(layer_str);
+        g_free(animation_str);
         return CONFIG_PARSE_ERROR;
     }
 
@@ -203,6 +237,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
                 APP_NAME, MAX_SPEED, speed);
         g_free(image_path);
         g_free(layer_str);
+        g_free(animation_str);
         return CONFIG_PARSE_ERROR;
     }
 
@@ -211,6 +246,7 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
                 APP_NAME, MAX_MARGIN_BOTTOM, margin_bottom);
         g_free(image_path);
         g_free(layer_str);
+        g_free(animation_str);
         return CONFIG_PARSE_ERROR;
     }
 
@@ -221,12 +257,28 @@ ConfigParseResult config_parse_args(int *argc, char ***argv, AppConfig *out_conf
                     APP_NAME, layer_str);
             g_free(image_path);
             g_free(layer_str);
+            g_free(animation_str);
+        g_free(animation_str);
             return CONFIG_PARSE_ERROR;
         }
     }
 
-    g_free(layer_str);
+    AnimationMode animation = ANIMATION_DEFAULT;
+    if (animation_str != NULL && !parse_animation(animation_str, &animation)) {
+        fprintf(stderr,
+                "%s: error: --animation must be one of default, bounce, inverted, "
+                "fullscreen (got '%s')\n",
+                APP_NAME, animation_str);
+        g_free(image_path);
+        g_free(layer_str);
+        g_free(animation_str);
+        return CONFIG_PARSE_ERROR;
+    }
 
+    g_free(layer_str);
+    g_free(animation_str);
+
+    out_config->animation = animation;
     out_config->image_path = image_path;
     out_config->height = height;
     out_config->speed = speed;

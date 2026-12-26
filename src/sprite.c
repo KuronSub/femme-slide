@@ -6,6 +6,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Pixels at or below this alpha are treated as empty padding. */
+#define ALPHA_THRESHOLD 8
+/* Upper bound on the frames inspected when measuring an animation. */
+#define MAX_SCAN_FRAMES 512
+
 struct Sprite {
     GdkPixbufAnimation *anim;
     GdkPixbufAnimationIter *iter;
@@ -16,7 +21,73 @@ struct Sprite {
     int target_height;
     gboolean is_static;
     gint64 next_frame_time_us;
+    /* Visible area in source pixels (x1/y1 exclusive), union of all frames. */
+    int src_width;
+    int src_height;
+    int box_x0;
+    int box_y0;
+    int box_x1;
+    int box_y1;
 };
+
+static void accumulate_content_box(Sprite *sprite, const GdkPixbuf *pixbuf) {
+    if (pixbuf == NULL) {
+        return;
+    }
+
+    const int width = gdk_pixbuf_get_width(pixbuf);
+    const int height = gdk_pixbuf_get_height(pixbuf);
+    sprite->src_width = width;
+    sprite->src_height = height;
+
+    if (!gdk_pixbuf_get_has_alpha(pixbuf)) {
+        sprite->box_x0 = 0;
+        sprite->box_y0 = 0;
+        sprite->box_x1 = width;
+        sprite->box_y1 = height;
+        return;
+    }
+
+    const int n_channels = gdk_pixbuf_get_n_channels(pixbuf);
+    const int stride = gdk_pixbuf_get_rowstride(pixbuf);
+    const guchar *pixels = gdk_pixbuf_read_pixels(pixbuf);
+
+    for (int y = 0; y < height; y++) {
+        const guchar *row = pixels + (ptrdiff_t)y * stride;
+        for (int x = 0; x < width; x++) {
+            if (row[(ptrdiff_t)x * n_channels + 3] <= ALPHA_THRESHOLD) {
+                continue;
+            }
+            if (sprite->box_x1 == 0) {
+                sprite->box_x0 = x;
+                sprite->box_y0 = y;
+            }
+            sprite->box_x0 = MIN(sprite->box_x0, x);
+            sprite->box_y0 = MIN(sprite->box_y0, y);
+            sprite->box_x1 = MAX(sprite->box_x1, x + 1);
+            sprite->box_y1 = MAX(sprite->box_y1, y + 1);
+        }
+    }
+}
+
+/* Walks the animation once with a simulated clock, so that the visible box is
+ * stable from the first frame instead of changing while the sprite moves. */
+static void measure_animation(Sprite *sprite, GdkPixbufAnimation *anim) {
+    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+    GTimeVal clock = { 0, 0 };
+    GdkPixbufAnimationIter *iter = gdk_pixbuf_animation_get_iter(anim, &clock);
+    for (int i = 0; iter != NULL && i < MAX_SCAN_FRAMES; i++) {
+        accumulate_content_box(sprite, gdk_pixbuf_animation_iter_get_pixbuf(iter));
+        const int delay_ms = gdk_pixbuf_animation_iter_get_delay_time(iter);
+        if (delay_ms < 0) {
+            break;
+        }
+        g_time_val_add(&clock, (glong)MAX(delay_ms, 10) * 1000);
+        gdk_pixbuf_animation_iter_advance(iter, &clock);
+    }
+    g_clear_object(&iter);
+    G_GNUC_END_IGNORE_DEPRECATIONS
+}
 
 static inline uint32_t pack_premultiplied_argb(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
     if (a == 0) {
@@ -179,6 +250,7 @@ Sprite *sprite_load(const char *path, int target_height, GError **error) {
         G_GNUC_BEGIN_IGNORE_DEPRECATIONS
         GdkPixbuf *pixbuf = gdk_pixbuf_animation_get_static_image(anim);
         G_GNUC_END_IGNORE_DEPRECATIONS
+        accumulate_content_box(sprite, pixbuf);
         if (!update_surfaces_from_pixbuf(sprite, pixbuf, error)) {
             g_object_unref(anim);
             sprite_free(sprite);
@@ -191,6 +263,7 @@ Sprite *sprite_load(const char *path, int target_height, GError **error) {
     }
 
     sprite->anim = anim;
+    measure_animation(sprite, anim);
     G_GNUC_BEGIN_IGNORE_DEPRECATIONS
     sprite->iter = gdk_pixbuf_animation_get_iter(anim, NULL);
     G_GNUC_END_IGNORE_DEPRECATIONS
@@ -235,6 +308,35 @@ int sprite_get_height(const Sprite *sprite) {
 
 gboolean sprite_is_static(const Sprite *sprite) {
     return (sprite != NULL) ? sprite->is_static : TRUE;
+}
+
+void sprite_get_content_box(const Sprite *sprite, gboolean facing_right,
+                            int *x, int *y, int *width, int *height) {
+    int x0 = 0;
+    int y0 = 0;
+    int x1 = sprite_get_width(sprite);
+    int y1 = sprite_get_height(sprite);
+
+    /* A fully transparent image keeps the whole surface as its box. */
+    if (sprite != NULL && sprite->box_x1 > 0) {
+        const double sx = (double)sprite->width / sprite->src_width;
+        const double sy = (double)sprite->height / sprite->src_height;
+        x0 = (int)floor(sprite->box_x0 * sx);
+        y0 = (int)floor(sprite->box_y0 * sy);
+        x1 = MIN((int)ceil(sprite->box_x1 * sx), sprite->width);
+        y1 = MIN((int)ceil(sprite->box_y1 * sy), sprite->height);
+    }
+
+    if (!facing_right) {
+        const int mirrored_x0 = sprite_get_width(sprite) - x1;
+        x1 = sprite_get_width(sprite) - x0;
+        x0 = mirrored_x0;
+    }
+
+    *x = x0;
+    *y = y0;
+    *width = x1 - x0;
+    *height = y1 - y0;
 }
 
 gboolean sprite_advance(Sprite *sprite, gint64 now_us) {

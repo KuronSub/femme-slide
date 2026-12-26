@@ -5,43 +5,118 @@
 #define MAX_DELTA_SECONDS 0.1
 #define MICROSECONDS_PER_SECOND 1000000.0
 
-static double clamp_x(double x, double max_x) {
-    if (max_x <= 0.0) {
+/* Length of one complete loop for the current mode, or 0 if nothing can move. */
+static double loop_length(const AnimationState *state) {
+    const double span_x = MAX(state->viewport_width - state->content_width, 0.0);
+    const double span_y = MAX(state->viewport_height - state->content_width, 0.0);
+
+    if (state->viewport_width <= 0.0 || state->content_width <= 0.0) {
         return 0.0;
     }
-    if (x < 0.0) {
-        return 0.0;
+
+    switch (state->mode) {
+        case ANIMATION_BOUNCE:
+            return 2.0 * span_x;
+        case ANIMATION_FULLSCREEN:
+            return 2.0 * (span_x + span_y);
+        case ANIMATION_DEFAULT:
+        case ANIMATION_INVERTED:
+        default:
+            /* Fully off one side to fully off the other. */
+            return state->viewport_width + state->content_width;
     }
-    if (x > max_x) {
-        return max_x;
-    }
-    return x;
 }
 
-void animation_init(AnimationState *state, double speed, double sprite_width) {
+/* Derives x, y, edge and heading from the distance travelled. */
+static void update_position(AnimationState *state) {
+    const double span_x = MAX(state->viewport_width - state->content_width, 0.0);
+    const double bottom_y = state->viewport_height - state->content_height;
+    double p = state->progress;
+
+    state->edge = EDGE_BOTTOM;
+    state->y = bottom_y;
+
+    switch (state->mode) {
+        case ANIMATION_BOUNCE:
+            state->moving_right = (p < span_x) || (span_x <= 0.0);
+            state->x = state->moving_right ? MIN(p, span_x) : MAX(2.0 * span_x - p, 0.0);
+            break;
+
+        case ANIMATION_FULLSCREEN: {
+            /* Along the sides the rotated sprite is content_width tall. */
+            const double span_y = MAX(state->viewport_height - state->content_width, 0.0);
+            state->moving_right = FALSE;
+
+            if (p < span_x) {                       /* bottom: right -> left */
+                state->x = span_x - p;
+                break;
+            }
+            p -= span_x;
+            if (p < span_y) {                       /* left: bottom -> top */
+                state->edge = EDGE_LEFT;
+                state->x = 0.0;
+                state->y = span_y - p;
+                break;
+            }
+            p -= span_y;
+            if (p < span_x) {                       /* top: left -> right */
+                state->edge = EDGE_TOP;
+                state->x = p;
+                state->y = 0.0;
+                break;
+            }
+            p -= span_x;                            /* right: top -> bottom */
+            state->edge = EDGE_RIGHT;
+            state->x = state->viewport_width - state->content_height;
+            state->y = MIN(p, span_y);
+            break;
+        }
+
+        case ANIMATION_INVERTED:
+        case ANIMATION_DEFAULT:
+        default:
+            /* With speed 0, park fully visible at the starting side. */
+            if (state->speed <= 0.0) {
+                p = state->content_width;
+            }
+            state->moving_right = (state->mode == ANIMATION_INVERTED);
+            state->x = state->moving_right ? p - state->content_width
+                                           : state->viewport_width - p;
+            break;
+    }
+}
+
+void animation_init(AnimationState *state, AnimationMode mode, double speed) {
     if (state == NULL) {
         return;
     }
 
-    state->x = 0.0;
+    *state = (AnimationState){0};
+    state->mode = mode;
     state->speed = (isfinite(speed) && speed >= 0.0) ? speed : 0.0;
-    state->sprite_width = (sprite_width > 0.0) ? sprite_width : 0.0;
-    state->viewport_width = 0.0;
-    state->moving_right = TRUE;
-    state->last_time_us = 0;
-    state->initialized = FALSE;
+    state->edge = EDGE_BOTTOM;
+    state->moving_right = (mode == ANIMATION_BOUNCE || mode == ANIMATION_INVERTED);
 }
 
-void animation_set_bounds(AnimationState *state, double viewport_width, double sprite_width) {
+void animation_set_bounds(AnimationState *state,
+                          double viewport_width,
+                          double viewport_height,
+                          double content_width,
+                          double content_height) {
     if (state == NULL) {
         return;
     }
 
-    state->viewport_width = (viewport_width > 0.0) ? viewport_width : 0.0;
-    state->sprite_width = (sprite_width > 0.0) ? sprite_width : 0.0;
+    state->viewport_width = MAX(viewport_width, 0.0);
+    state->viewport_height = MAX(viewport_height, 0.0);
+    state->content_width = MAX(content_width, 0.0);
+    state->content_height = MAX(content_height, 0.0);
 
-    const double max_x = state->viewport_width - state->sprite_width;
-    state->x = clamp_x(state->x, max_x);
+    const double length = loop_length(state);
+    if (length > 0.0) {
+        state->progress = fmod(state->progress, length);
+    }
+    update_position(state);
 }
 
 gboolean animation_step(AnimationState *state, gint64 now_us) {
@@ -66,30 +141,19 @@ gboolean animation_step(AnimationState *state, gint64 now_us) {
         dt = MAX_DELTA_SECONDS;
     }
 
-    if (state->speed <= 0.0 || state->viewport_width <= state->sprite_width) {
-        const double prev_x = state->x;
-        state->x = 0.0;
-        return (prev_x != state->x);
+    const double length = loop_length(state);
+    if (state->speed <= 0.0 || length <= 0.0) {
+        return FALSE;
     }
 
-    const double max_x = state->viewport_width - state->sprite_width;
     const double prev_x = state->x;
+    const double prev_y = state->y;
+    const ScreenEdge prev_edge = state->edge;
     const gboolean prev_dir = state->moving_right;
 
-    const double delta = state->speed * dt;
-    if (state->moving_right) {
-        state->x += delta;
-        if (state->x >= max_x) {
-            state->x = max_x;
-            state->moving_right = FALSE;
-        }
-    } else {
-        state->x -= delta;
-        if (state->x <= 0.0) {
-            state->x = 0.0;
-            state->moving_right = TRUE;
-        }
-    }
+    state->progress = fmod(state->progress + state->speed * dt, length);
+    update_position(state);
 
-    return (state->x != prev_x) || (state->moving_right != prev_dir);
+    return state->x != prev_x || state->y != prev_y ||
+           state->edge != prev_edge || state->moving_right != prev_dir;
 }

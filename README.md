@@ -1,7 +1,9 @@
 # Femme Slide
 
 A lightweight, standalone native Wayland desktop overlay written in **C17** using **GTK4**, **gtk4-layer-shell**, **Cairo**, and **GdkPixbuf**. It displays a transparent, click-through character sprite gliding horizontally across the bottom edge of your screen, bouncing and flipping direction at both screen boundaries.
-
+## Version 1.1
+- Added some new animation: `default` (Left to Right), `inverted` (Right to Left), `fullscreen` (All 4 side of the screen), `bounce`(Bounce when hitting the corner.)
+## Version 1.0.0
 - **No Python**, no Electron, no Qt, no SDL, no X11/XWayland.
 - **No floating windows**: uses the Wayland `zwlr_layer_shell_v1` protocol (`femme-slide` namespace, exclusive zone `0`, keyboard interactivity `NONE`).
 - **True click-through**: applies an empty Cairo input region (`cairo_region_create()`) to the underlying `GdkSurface` on realize, map, and resize.
@@ -114,6 +116,7 @@ Removes `/usr/local/bin/femme-slide` and `/usr/local/share/femme-slide/femmeslid
 | `-i`, `--image PATH` | Path or `file://` URI to sprite image (PNG, GIF, or WebP) | required unless `--startup` |
 | `-H`, `--height PIXELS` | Target sprite height in logical pixels (`1..4096`), aspect ratio preserved | `140` |
 | `-s`, `--speed PIXELS_PER_SECOND` | Horizontal glide speed (`0..10000`) | `40` |
+| `-a`, `--animation=MODE` | default (right to left), bounce, inverted (left to right), or fullscreen (all four edges) | `default` |
 | `-l`, `--layer overlay\|top\|bottom` | Wayland layer-shell layer | `overlay` |
 | `-m`, `--margin-bottom PIXELS` | Distance from the bottom edge in logical pixels (`0..4096`) | `0` |
 | `-f`, `--flip` | Invert horizontal flip (use when the source image faces left) | `false` |

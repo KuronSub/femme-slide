@@ -6,3 +6,4 @@ Exec=/usr/local/bin/femme-slide --startup
 Terminal=false
 Categories=Utility;
 X-GNOME-Autostart-enabled=true
+Icon=/home/kuronsub/Documents/femme/assets/femmeslide.png
